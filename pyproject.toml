@@ -1,0 +1,32 @@
+[project]
+name = "tty-finance"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "asciichartpy>=1.5.25",
+    "asyncpg>=0.32.0",
+    "pandas>=3.0.5",
+    "plotext>=6.1.0",
+    "pydantic-settings>=2.16.2",
+    "rich>=15.0.0",
+    "sqlalchemy[asyncio]>=2.0.54",
+    "textual>=8.2.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1.post1",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+pythonpath = ["."]
