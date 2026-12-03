@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete as sa_delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -20,6 +20,7 @@ from db.models import (
     Category,
     Currency,
     Kind,
+    Role,
     SpendingPlace,
     Transaction,
     User,
@@ -93,6 +94,7 @@ async def create_user(
     username: str,
     password: str,
     *,
+    role: Role = Role.USER,
     with_default_categories: bool = True,
 ) -> User:
     cleaned_username = _clean_name(username, "Username")
@@ -108,6 +110,7 @@ async def create_user(
     user = User(
         username=cleaned_username,
         password_hash=hash_password(password),
+        role=role,
     )
     session.add(user)
     try:
@@ -150,6 +153,76 @@ async def get_user(session: AsyncSession, user_id: int) -> User:
 async def list_users(session: AsyncSession) -> list[User]:
     result = await session.scalars(select(User).order_by(User.username))
     return list(result.all())
+
+
+async def _count_admins(session: AsyncSession) -> int:
+    count = await session.scalar(
+        select(func.count(User.id)).where(User.role == Role.ADMIN),
+    )
+    return int(count or 0)
+
+
+async def update_user(
+    session: AsyncSession,
+    user_id: int,
+    *,
+    username: str | None = None,
+    password: str | None = None,
+    role: Role | None = None,
+) -> User:
+    user = await get_user(session, user_id)
+
+    if username is not None:
+        cleaned_username = _clean_name(username, "Username")
+        if cleaned_username != user.username:
+            existing = await session.scalar(
+                select(User).where(
+                    User.username == cleaned_username,
+                    User.id != user.id,
+                ),
+            )
+            if existing is not None:
+                raise ConflictError(f"User '{cleaned_username}' already exists")
+            user.username = cleaned_username
+
+    if password is not None and password != "":
+        if len(password) < 4:
+            raise ValidationError("Password must be at least 4 characters long")
+        user.password_hash = hash_password(password)
+
+    if role is not None and role != user.role:
+        if user.role == Role.ADMIN and role != Role.ADMIN:
+            if await _count_admins(session) <= 1:
+                raise ConflictError("Cannot demote the last administrator")
+        user.role = role
+
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise ConflictError("User with this username already exists") from exc
+
+    return user
+
+
+async def delete_user(
+    session: AsyncSession,
+    user_id: int,
+    *,
+    actor_user_id: int | None = None,
+) -> None:
+    if actor_user_id is not None and user_id == actor_user_id:
+        raise ConflictError("You cannot delete your own account")
+
+    user = await get_user(session, user_id)
+    if user.role == Role.ADMIN and await _count_admins(session) <= 1:
+        raise ConflictError("Cannot delete the last administrator")
+
+    account_ids = select(Account.id).where(Account.user_id == user.id)
+    await session.execute(
+        sa_delete(Transaction).where(Transaction.account_id.in_(account_ids)),
+    )
+    await session.delete(user)
+    await session.flush()
 
 
 # Currencies
@@ -247,6 +320,35 @@ async def get_account_for_user(
     )
     if account is None:
         raise NotFoundError(f"Account #{account_id} not found")
+    return account
+
+
+async def update_account(
+    session: AsyncSession,
+    account_id: int,
+    user_id: int,
+    *,
+    name: str,
+    currency_code_or_id: str | int,
+) -> Account:
+    account = await get_account_for_user(session, account_id, user_id)
+    cleaned_name = _clean_name(name, "Account name")
+
+    if isinstance(currency_code_or_id, int):
+        currency = await session.get(Currency, currency_code_or_id)
+        if currency is None:
+            raise NotFoundError(f"Currency #{currency_code_or_id} not found")
+    else:
+        currency = await get_currency_by_code(session, currency_code_or_id)
+
+    account.name = cleaned_name
+    account.currency = currency
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise ConflictError(
+            f"Account '{cleaned_name}' already exists with the user",
+        ) from exc
     return account
 
 
@@ -471,6 +573,45 @@ async def get_transaction_for_user(
     )
     if tx is None:
         raise NotFoundError(f"Transaction #{transaction_id} not found")
+    return tx
+
+
+async def update_transaction(
+    session: AsyncSession,
+    transaction_id: int,
+    user_id: int,
+    data: TransactionInput,
+) -> Transaction:
+    tx = await get_transaction_for_user(session, transaction_id, user_id)
+    account = await get_account_for_user(session, data.account_id, user_id)
+    category = await get_category_for_user(session, data.category_id, user_id)
+
+    if category.kind != data.kind:
+        raise ValidationError(
+            f"Category '{category.name}' has kind '{category.kind.value}', "
+            f"but the transaction has kind '{data.kind.value}'",
+        )
+
+    place = None
+    if data.spending_place_id is not None:
+        place = await get_spending_place_for_user(
+            session,
+            data.spending_place_id,
+            user_id,
+        )
+
+    amount = _quantize_for_currency(data.amount, account.currency)
+
+    tx.name = data.name
+    tx.amount = amount
+    tx.kind = data.kind
+    tx.account = account
+    tx.category = category
+    tx.spending_place = place
+    if data.created_at is not None:
+        tx.created_at = data.created_at
+
+    await session.flush()
     return tx
 
 

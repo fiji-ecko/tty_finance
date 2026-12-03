@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация · tty_finance{% endblock %}
+
+{% block content %}
+<h1>Регистрация</h1>
+<form method="post" action="/register">
+    <p>
+        <label>Имя пользователя:<br>
+            <input type="text" name="username" required autofocus autocomplete="username" maxlength="55">
+        </label>
+    </p>
+    <p>
+        <label>Пароль:<br>
+            <input type="password" name="password" required autocomplete="new-password" minlength="4">
+        </label>
+    </p>
+    <p>
+        <label>Повторите пароль:<br>
+            <input type="password" name="password_confirm" required autocomplete="new-password" minlength="4">
+        </label>
+    </p>
+    <p><button type="submit">Создать аккаунт</button></p>
+</form>
+<p>Уже есть аккаунт? <a href="/login">Войти</a>.</p>
+{% endblock %}

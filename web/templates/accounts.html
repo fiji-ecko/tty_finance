@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Счета | tty_finance{% endblock %}
+
+{% block content %}
+<h1>Счета</h1>
+
+<h2>Новый счёт</h2>
+<form method="post" action="/accounts">
+    <p>
+        <label>Название:
+            <input name="name" required maxlength="55" placeholder="Например, Основной">
+        </label>
+        <label>Валюта:
+            <select name="currency_code" required>
+                {% for currency in currencies %}
+                <option value="{{ currency.code }}">{{ currency.code }} — {{ currency.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Создать</button>
+    </p>
+</form>
+
+<h2>Список счетов</h2>
+{% if summaries %}
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Валюта</th>
+            <th>Баланс</th>
+            <th>Доходы</th>
+            <th>Расходы</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in summaries %}
+        <tr>
+            <td>{{ item.account.name }}</td>
+            <td>{{ item.account.currency.code }}</td>
+            <td>{{ "%.2f"|format(item.balance) }} {{ item.account.currency.symbol }}</td>
+            <td>{{ "%.2f"|format(item.income) }}</td>
+            <td>{{ "%.2f"|format(item.expense) }}</td>
+            <td>
+                <a href="/accounts/{{ item.account.id }}/edit">Изменить</a>
+                <form method="post" action="/accounts/{{ item.account.id }}/delete" onsubmit="return confirm('Удалить счёт?')">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Счетов пока нет. Создайте первый выше.</p>
+{% endif %}
+{% endblock %}

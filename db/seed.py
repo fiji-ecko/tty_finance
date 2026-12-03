@@ -2,7 +2,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models import Category, Currency, Kind
+from core.security import hash_password
+from db.models import Category, Currency, Kind, Role, User
 
 DEFAULT_CURRENCIES: tuple[dict[str, object], ...] = (
     {"code": "RUB", "name": "Russian ruble", "symbol": "₽", "fraction_digits": 2},
@@ -63,3 +64,26 @@ async def seed_user_categories(
         .order_by(Category.kind, Category.name),
     )
     return list(result.all())
+
+
+async def seed_admin_user(
+    session: AsyncSession,
+    username: str = "admin",
+    password: str = "admin",
+) -> User:
+    """Ensure the default administrator account exists."""
+    user = await session.scalar(select(User).where(User.username == username))
+    if user is None:
+        user = User(
+            username=username,
+            password_hash=hash_password(password),
+            role=Role.ADMIN,
+        )
+        session.add(user)
+        await session.flush()
+    elif user.role != Role.ADMIN:
+        user.role = Role.ADMIN
+        await session.flush()
+
+    await seed_user_categories(session, user.id)
+    return user

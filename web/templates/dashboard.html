@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Обзор · tty_finance{% endblock %}
+
+{% block content %}
+<h1>Обзор</h1>
+<p><a href="/transactions/new">Добавить операцию</a></p>
+
+<h2>Счета</h2>
+{% if summaries %}
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Счёт</th>
+            <th>Валюта</th>
+            <th>Баланс</th>
+            <th>Доходы</th>
+            <th>Расходы</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in summaries %}
+        <tr>
+            <td>{{ item.account.name }}</td>
+            <td>{{ item.account.currency.code }}</td>
+            <td>{{ "%.2f"|format(item.balance) }} {{ item.account.currency.symbol }}</td>
+            <td>{{ "%.2f"|format(item.income) }}</td>
+            <td>{{ "%.2f"|format(item.expense) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Счетов пока нет. <a href="/accounts">Создать счёт</a>.</p>
+{% endif %}
+
+<h2>Последние операции</h2>
+{% if recent %}
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Дата</th>
+            <th>Описание</th>
+            <th>Категория</th>
+            <th>Счёт</th>
+            <th>Тип</th>
+            <th>Сумма</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tx in recent %}
+        <tr>
+            <td>{{ tx.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td>{{ tx.name }}</td>
+            <td>{{ tx.category.name }}</td>
+            <td>{{ tx.account.name }}</td>
+            <td>{{ "Доход" if tx.kind.value == "income" else "Расход" }}</td>
+            <td>{{ "%.2f"|format(tx.amount) }} {{ tx.account.currency.symbol }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<p><a href="/transactions">Все операции</a></p>
+{% else %}
+<p>Операций пока нет.</p>
+{% endif %}
+{% endblock %}

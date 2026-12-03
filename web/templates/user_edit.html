@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Изменить пользователя · tty_finance{% endblock %}
+
+{% block content %}
+<h1>Пользователь «{{ edited_user.username }}»</h1>
+<form method="post" action="/users/{{ edited_user.id }}/edit">
+    <p>
+        <label>Логин:<br>
+            <input name="username" required maxlength="55" value="{{ edited_user.username }}">
+        </label>
+    </p>
+    <p>
+        <label>Роль:<br>
+            <select name="role" required>
+                {% for value, label in roles %}
+                <option value="{{ value }}" {% if edited_user.role.value == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+    </p>
+    <p>
+        <label>Новый пароль (оставьте пустым, чтобы не менять):<br>
+            <input name="password" type="password" minlength="4" placeholder="Новый пароль">
+        </label>
+    </p>
+    <p>
+        <button type="submit">Сохранить</button>
+        <a href="/users">Отмена</a>
+    </p>
+</form>
+{% endblock %}

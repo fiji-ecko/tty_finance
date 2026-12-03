@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Справочники · tty_finance{% endblock %}
+
+{% block content %}
+<h1>Справочники</h1>
+
+<h2>Категории</h2>
+<form method="post" action="/categories">
+    <p>
+        <label>Название:
+            <input name="name" required maxlength="55">
+        </label>
+        <label>Тип:
+            <select name="kind">
+                {% for value, label in kinds %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Добавить</button>
+    </p>
+</form>
+
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for category in categories %}
+        <tr>
+            <td>{{ category.name }}</td>
+            <td>{{ "Доход" if category.kind.value == "income" else "Расход" }}</td>
+            <td>
+                <form method="post" action="/categories/{{ category.id }}/delete" onsubmit="return confirm('Удалить категорию?')">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Места трат</h2>
+<form method="post" action="/places">
+    <p>
+        <label>Название:
+            <input name="name" required maxlength="55">
+        </label>
+        <button type="submit">Добавить</button>
+    </p>
+</form>
+
+{% if places %}
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for place in places %}
+        <tr>
+            <td>{{ place.name }}</td>
+            <td>
+                <form method="post" action="/places/{{ place.id }}/delete" onsubmit="return confirm('Удалить место?')">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Мест трат пока нет.</p>
+{% endif %}
+{% endblock %}

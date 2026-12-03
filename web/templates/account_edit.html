@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Изменить счёт | tty_finance{% endblock %}
+
+{% block content %}
+<h1>Изменить счёт «{{ account.name }}»</h1>
+<form method="post" action="/accounts/{{ account.id }}/edit">
+    <p>
+        <label>Название:<br>
+            <input name="name" required maxlength="55" value="{{ account.name }}">
+        </label>
+    </p>
+    <p>
+        <label>Валюта:<br>
+            <select name="currency_code" required>
+                {% for currency in currencies %}
+                <option value="{{ currency.code }}" {% if account.currency.code == currency.code %}selected{% endif %}>
+                    {{ currency.code }} — {{ currency.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+    </p>
+    <p>
+        <button type="submit">Сохранить</button>
+        <a href="/accounts">Отмена</a>
+    </p>
+</form>
+{% endblock %}

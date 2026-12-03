@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Вход · tty_finance{% endblock %}
+
+{% block content %}
+<h1>Вход</h1>
+<form method="post" action="/login">
+    <p>
+        <label>Имя пользователя:<br>
+            <input type="text" name="username" required autofocus autocomplete="username">
+        </label>
+    </p>
+    <p>
+        <label>Пароль:<br>
+            <input type="password" name="password" required autocomplete="current-password">
+        </label>
+    </p>
+    <p><button type="submit">Войти</button></p>
+</form>
+<p>Нет аккаунта? <a href="/register">Зарегистрироваться</a>.</p>
+{% endblock %}

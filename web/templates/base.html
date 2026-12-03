@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}tty_finance{% endblock %}</title>
+    <style>
+        body { color: #000; background: #fff; font-family: sans-serif; line-height: 1.4; }
+        a { color: #000; }
+    </style>
+</head>
+<body>
+    {% if current_user %}
+    <p>
+        <strong>tty_finance</strong> |
+        <a href="/dashboard">Обзор</a> |
+        <a href="/accounts">Счета</a> |
+        <a href="/transactions">Операции</a> |
+        <a href="/categories">Справочники</a> |
+        <a href="/reports">Отчёты</a>
+        {% if is_admin %}| <a href="/users">Пользователи</a>{% endif %}
+        — Вы вошли как <strong>{{ current_user.username }}</strong>{% if is_admin %} (admin){% endif %}
+    </p>
+    <form method="post" action="/logout">
+        <button type="submit">Выйти</button>
+    </form>
+    <hr>
+    {% else %}
+    <p><strong>tty_finance</strong></p>
+    <hr>
+    {% endif %}
+
+    {% if is_managing_other and target_user %}
+    <p>
+        <strong>Режим администратора:</strong>
+        просмотр и изменение данных пользователя <strong>{{ target_user.username }}</strong>.
+    </p>
+    <form method="post" action="/users/stop-managing">
+        <button type="submit">Вернуться к своим данным</button>
+    </form>
+    <hr>
+    {% endif %}
+
+    {% if flashes %}
+    <ul>
+        {% for item in flashes %}
+        <li>{{ item.message }}</li>
+        {% endfor %}
+    </ul>
+    <hr>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</body>
+</html>

@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg:///tty_finance"
     db_echo: bool = False
+    secret_key: str = "dev-secret-change-me"
 
     @field_validator("database_url")
     @classmethod

@@ -16,3 +16,8 @@ class ValidationError(DomainError):
 
 class AuthenticationError(DomainError):
     """Username or password is invalid."""
+
+
+class PermissionDeniedError(DomainError):
+    """User lacks permissions for the requested action."""
+

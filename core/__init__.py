@@ -4,6 +4,7 @@ from core.exceptions import (
     ConflictError,
     DomainError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationError,
 )
 from core.security import hash_password, needs_rehash, verify_password
@@ -13,6 +14,7 @@ __all__ = [
     "ConflictError",
     "DomainError",
     "NotFoundError",
+    "PermissionDeniedError",
     "Settings",
     "ValidationError",
     "get_settings",

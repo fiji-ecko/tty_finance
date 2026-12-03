@@ -1,8 +1,13 @@
-from ui.app import FinanceApp
+import uvicorn
 
 
 def main() -> None:
-    FinanceApp().run()
+    uvicorn.run(
+        "web.main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True,
+    )
 
 
 if __name__ == "__main__":

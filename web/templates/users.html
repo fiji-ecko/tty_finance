@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователи · tty_finance{% endblock %}
+
+{% block content %}
+<h1>Пользователи</h1>
+
+<h2>Новый пользователь</h2>
+<form method="post" action="/users">
+    <p>
+        <label>Логин:
+            <input name="username" required maxlength="55" placeholder="username">
+        </label>
+        <label>Пароль:
+            <input name="password" type="password" required minlength="4" placeholder="Минимум 4 символа">
+        </label>
+        <label>Роль:
+            <select name="role" required>
+                {% for value, label in roles %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Создать</button>
+    </p>
+</form>
+
+<h2>Список пользователей</h2>
+<table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Логин</th>
+            <th>Роль</th>
+            <th>Создан</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for u in users %}
+        <tr>
+            <td>#{{ u.id }}</td>
+            <td>
+                {{ u.username }}
+                {% if target_user and target_user.id == u.id and u.id != current_user.id %}
+                (выбран)
+                {% endif %}
+            </td>
+            <td>{{ "Администратор" if u.role.value == "admin" else "Пользователь" }}</td>
+            <td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td>
+                <form method="post" action="/users/{{ u.id }}/manage">
+                    <button type="submit">{{ "Мои данные" if u.id == current_user.id else "Счета и операции" }}</button>
+                </form>
+                <a href="/users/{{ u.id }}/edit">Изменить</a>
+                {% if u.id != current_user.id %}
+                <form method="post" action="/users/{{ u.id }}/delete" onsubmit="return confirm('Удалить пользователя и все его счета/операции?')">
+                    <button type="submit">Удалить</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

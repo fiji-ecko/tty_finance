@@ -15,6 +15,11 @@ class Kind(str, Enum):
     EXPENSE = "expense"
 
 
+class Role(str, Enum):
+    ADMIN = "admin"
+    USER = "user"
+
+
 def _enum_values(enum_cls: type[Enum]) -> list[str]:
     return [member.value for member in enum_cls]
 
@@ -55,6 +60,11 @@ class User(Base):
     id: Mapped[pk_an]
     username: Mapped[str] = mapped_column(String(55), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[Role] = mapped_column(
+        SQLEnum(Role, name="role", values_callable=_enum_values),
+        default=Role.USER,
+        server_default=Role.USER.value,
+    )
     created_at: Mapped[created_at_an]
 
     accounts: Mapped[list["Account"]] = relationship(
